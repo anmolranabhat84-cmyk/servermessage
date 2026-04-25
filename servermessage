@@ -1,0 +1,95 @@
+--// GLOBAL ANNOUNCEMENT - ONE SCRIPT
+
+local MessagingService = game:GetService("MessagingService")
+local Players = game:GetService("Players")
+
+local TOPIC = "GLOBAL_ANNOUNCE"
+
+-- 🔒 PUT YOUR USER ID HERE
+local ADMINS = {
+	123456789
+}
+
+local function isAdmin(player)
+	for _, id in pairs(ADMINS) do
+		if player.UserId == id then
+			return true
+		end
+	end
+	return false
+end
+
+--------------------------------------------------
+-- CREATE GUI WHEN PLAYER JOINS
+--------------------------------------------------
+
+Players.PlayerAdded:Connect(function(player)
+
+	player.CharacterAdded:Wait()
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "GlobalAnnounceGui"
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	-- TextBox
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(0, 300, 0, 50)
+	box.Position = UDim2.new(0.5, -150, 0.8, 0)
+	box.PlaceholderText = "Type announcement..."
+	box.Text = ""
+	box.Parent = gui
+
+	-- Send Button
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.new(0, 300, 0, 50)
+	button.Position = UDim2.new(0.5, -150, 0.9, 0)
+	button.Text = "SEND"
+	button.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+	button.Parent = gui
+
+	-- Announcement Label
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, 0, 60)
+	label.Position = UDim2.new(0, 0, 0, 0)
+	label.TextScaled = true
+	label.Visible = false
+	label.BackgroundTransparency = 0.3
+	label.BackgroundColor3 = Color3.fromRGB(0,0,0)
+	label.TextColor3 = Color3.new(1,1,1)
+	label.Parent = gui
+
+	--------------------------------------------------
+	-- SEND BUTTON LOGIC
+	--------------------------------------------------
+
+	button.MouseButton1Click:Connect(function()
+		if not isAdmin(player) then return end
+		if box.Text == "" then return end
+
+		local message = player.Name .. ": " .. box.Text
+
+		local success, err = pcall(function()
+			MessagingService:PublishAsync(TOPIC, message)
+		end)
+
+		if not success then
+			warn(err)
+		end
+	end)
+
+	--------------------------------------------------
+	-- RECEIVE GLOBAL MESSAGE
+	--------------------------------------------------
+
+	MessagingService:SubscribeAsync(TOPIC, function(data)
+		local msg = data.Data
+
+		label.Text = msg
+		label.Visible = true
+
+		task.wait(5)
+
+		label.Visible = false
+	end)
+
+end)
